@@ -1,0 +1,25 @@
+# Dependências
+node_modules/
+
+# Dados do servidor de licenças (banco, config e secret)
+server/data/*
+!server/data/.gitkeep
+
+# Arquivos gerados com dados sensíveis do resource
+resource/config.lua
+resource/license.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# Variáveis de ambiente
+.env
+.env.*
+
+# Sistema operacional / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

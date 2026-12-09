@@ -10,6 +10,7 @@ import { DB_PATH, loadConfig } from './config.js';
 import { openDatabase } from './db.js';
 import { LicenseService } from './licenses.js';
 import { createApp } from './api.js';
+import { createAudit, createWebhook } from './webhook.js';
 
 function main() {
   let cfg;
@@ -22,7 +23,24 @@ function main() {
 
   const repo = openDatabase(DB_PATH);
   const licenses = new LicenseService(repo);
-  const app = createApp({ cfg, licenses });
+  const webhook = createWebhook(cfg.webhookUrl);
+  const audit = createAudit({ repo, webhook });
+
+  const app = createApp({
+    cfg,
+    licenses,
+    onValidate: (ev) => audit.validacao(ev),
+    onRateLimit: ({ ip, rota }) =>
+      audit.registrar({ ip, action: 'rate_limit', result: 'bloqueado', detail: rota }),
+  });
+
+  // Remove logs mais antigos que logRetentionDays (na inicialização e a cada 24h).
+  const limparLogs = () => {
+    const dias = Number(cfg.logRetentionDays);
+    if (dias > 0) repo.limparLogsAntigos(Date.now() - dias * 24 * 60 * 60 * 1000);
+  };
+  limparLogs();
+  setInterval(limparLogs, 24 * 60 * 60 * 1000).unref();
 
   const servidor = app.listen(cfg.port, cfg.host, () => {
     console.log();
@@ -31,6 +49,9 @@ function main() {
     console.log();
     console.log(`  ${styleText('green', '●')} API ouvindo em ${styleText('cyan', `http://${cfg.host}:${cfg.port}`)}`);
     console.log(`  ${styleText('green', '●')} URL pública:    ${styleText('cyan', cfg.apiUrl)}`);
+    console.log(
+      `  ${styleText(webhook.ativo ? 'green' : 'gray', '●')} Webhook Discord: ${webhook.ativo ? 'ativo' : 'desativado'}`
+    );
     console.log();
   });
 

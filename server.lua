@@ -22,15 +22,15 @@ PerformHttpRequest("http://api.ipify.org/", function(err, data)
     if err >= 200 and err <= 299 then
         local receivedIp = data
         if AuthorizationIp == receivedIp then
-            AuthScript = true
+            AuthorizationScript = true
             Wait(1000)
             print("^2[resource_name] Autenticado - Qualquer duvida -> Name#XXXX") -- Substitua Name#XXXX Pelo seu discord EX: EuNoah#8056
-            SendWebhookMessage(AuthorizationIsOK,"```prolog\n[O IP]: "..receivedIp.."\n[AUTENTICOU]: O Script [resource_name]" ..os.date("\n[Data]: %d/%m/%Y [Hora]: %H:%M:%S").." \r```")
+            SendWebhookMessage(AuthorizationOK,"```prolog\n[O IP]: "..receivedIp.."\n[AUTENTICOU]: O Script [resource_name]" ..os.date("\n[Data]: %d/%m/%Y [Hora]: %H:%M:%S").." \r```")
         else
             AuthorizationScript = false
             Wait(1000)
             print("^8[resource_name] Não autenticado - Qualquer duvida -> Name#XXXX") -- Substitua Name#XXXX Pelo seu discord EX: EuNoah#8056
-            SendWebhookMessage(AuthorizationIsNotOK,"```prolog\n[O IP]: "..receivedIp.."\n[NÃO AUTENTICOU]: O Script [resource_name] utilizando a licença do IP: "..authorizationIp.." " ..os.date("\n[Data]: %d/%m/%Y [Hora]: %H:%M:%S").." \r```")
+            SendWebhookMessage(AuthorizationIsNotOK,"```prolog\n[O IP]: "..receivedIp.."\n[NÃO AUTENTICOU]: O Script [resource_name] utilizando a licença do IP: "..AuthorizationIp.." " ..os.date("\n[Data]: %d/%m/%Y [Hora]: %H:%M:%S").." \r```")
             Wait(10000)
             os.exit()
         end

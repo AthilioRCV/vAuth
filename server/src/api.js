@@ -5,10 +5,14 @@
  * api.js - rotas HTTP do servidor de licenças.
  */
 
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import express from 'express';
 import { signValidateResponse } from './crypto.js';
 import { MOTIVOS, normalizeIp } from './licenses.js';
 import { rateLimit } from './ratelimit.js';
+import { createAuth } from './auth.js';
+import { PANEL_DIR } from './config.js';
 
 const NONCE_REGEX = /^[A-Za-z0-9_-]{16,128}$/;
 const RESOURCE_REGEX = /^[A-Za-z0-9_.-]{1,64}$/;
@@ -36,10 +40,9 @@ export function clientIp(req, trustProxy) {
  * @param {object} ctx
  * @param {object} ctx.cfg              config carregado do data/config.json
  * @param {import('./licenses.js').LicenseService} ctx.licenses
- * @param {(evento: object) => void} [ctx.onValidate] chamado após cada validação
- * @param {(evento: object) => void} [ctx.onRateLimit] chamado quando um IP estoura o limite
+ * @param {ReturnType<import('./webhook.js').createAudit>} ctx.audit
  */
-export function createApp({ cfg, licenses, onValidate = () => {}, onRateLimit = () => {} }) {
+export function createApp({ cfg, licenses, audit }) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -73,7 +76,8 @@ export function createApp({ cfg, licenses, onValidate = () => {}, onRateLimit = 
     windowMs: cfg.rateLimit.windowMs,
     max: cfg.rateLimit.max,
     chave: (req) => app.locals.ip(req),
-    aoBloquear: (req) => onRateLimit({ ip: app.locals.ip(req), rota: '/api/validate' }),
+    aoBloquear: (req) =>
+      audit.registrar({ ip: app.locals.ip(req), action: 'rate_limit', result: 'bloqueado', detail: '/api/validate' }),
   });
 
   api.post('/validate', limiteValidacao, (req, res) => {
@@ -93,7 +97,7 @@ export function createApp({ cfg, licenses, onValidate = () => {}, onRateLimit = 
     const expiresAt = resultado.expiresAt == null ? null : Math.floor(resultado.expiresAt / 1000);
     const sig = signValidateResponse(cfg.secret, { nonce, ok: resultado.ok, expiresAt, ts });
 
-    onValidate({ ...resultado, ip, resource: nomeResource });
+    audit.validacao({ ...resultado, ip, resource: nomeResource });
 
     res.json({
       ok: resultado.ok,
@@ -107,6 +111,22 @@ export function createApp({ cfg, licenses, onValidate = () => {}, onRateLimit = 
   });
 
   app.use('/api', api);
+
+  // Painel admin: login, sessão e páginas protegidas.
+  const auth = createAuth({ cfg, audit, ip: app.locals.ip });
+  app.use('/api/admin', auth.rotas);
+
+  const enviarPagina = (arquivo) => (req, res) => {
+    const caminho = join(PANEL_DIR, arquivo);
+    if (!existsSync(caminho)) return res.status(404).type('text').send('Painel não encontrado na pasta server/panel.');
+    res.set('Cache-Control', 'no-store').sendFile(caminho);
+  };
+  app.get('/', (req, res) => res.redirect(302, '/panel'));
+  app.get('/login', enviarPagina('login.html'));
+  app.get('/panel', auth.exigirSessaoPagina, enviarPagina('index.html'));
+
+  // Rotas inexistentes da API respondem em JSON.
+  app.use('/api', (req, res) => res.status(404).json({ ok: false, reason: 'nao_encontrado', message: 'Rota não encontrada.' }));
 
   // JSON malformado ou corpo grande demais.
   app.use((err, req, res, next) => {

@@ -27,13 +27,7 @@ function main() {
   const webhook = createWebhook(cfg.webhookUrl);
   const audit = createAudit({ repo, webhook });
 
-  const app = createApp({
-    cfg,
-    licenses,
-    onValidate: (ev) => audit.validacao(ev),
-    onRateLimit: ({ ip, rota }) =>
-      audit.registrar({ ip, action: 'rate_limit', result: 'bloqueado', detail: rota }),
-  });
+  const app = createApp({ cfg, licenses, audit });
 
   // Remove logs mais antigos que logRetentionDays (na inicialização e a cada 24h).
   const limparLogs = () => {

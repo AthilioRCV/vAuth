@@ -1,0 +1,20 @@
+{
+  "name": "vauth-server",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Servidor de licenças do vAuth para scripts FiveM",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/index.js",
+    "setup": "node --disable-warning=ExperimentalWarning src/setup.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "author": "Lucao (AthilioDev)",
+  "license": "AGPL-3.0-only",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}

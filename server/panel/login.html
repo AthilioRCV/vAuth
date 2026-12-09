@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Login · vAuth</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <!-- vAuth - Painel de gerenciamento | Desenvolvido por Lucao (AthilioDev) -->
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="brand"><span class="brand-mark">v</span><span>vAuth</span></div>
+      <p>Painel de gerenciamento de licenças</p>
+      <form id="login-form" novalidate>
+        <label class="field">
+          Senha do painel
+          <input class="input" type="password" id="password" name="password" autocomplete="current-password" required autofocus>
+        </label>
+        <p class="form-error" id="login-error" role="alert"></p>
+        <button class="btn btn-primary" type="submit" id="login-btn">Entrar</button>
+      </form>
+      <div class="footer-note">Lucao (AthilioDev)</div>
+    </div>
+  </div>
+  <script src="/assets/login.js"></script>
+</body>
+</html>

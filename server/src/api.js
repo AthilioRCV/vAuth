@@ -123,10 +123,24 @@ export function createApp({ cfg, licenses, audit }) {
     createAdminRouter({ licenses, audit, repo: licenses.repo, ip: app.locals.ip })
   );
 
+  // CSP restritiva: o painel só carrega scripts e estilos do próprio servidor.
+  const CSP = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+
+  app.use('/assets', express.static(join(PANEL_DIR, 'assets'), { index: false, maxAge: '1h' }));
+
   const enviarPagina = (arquivo) => (req, res) => {
     const caminho = join(PANEL_DIR, arquivo);
     if (!existsSync(caminho)) return res.status(404).type('text').send('Painel não encontrado na pasta server/panel.');
-    res.set('Cache-Control', 'no-store').sendFile(caminho);
+    res.set({ 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP }).sendFile(caminho);
   };
   app.get('/', (req, res) => res.redirect(302, '/panel'));
   app.get('/login', enviarPagina('login.html'));

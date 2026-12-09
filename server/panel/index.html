@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Licenças · vAuth</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <!-- vAuth - Painel de gerenciamento | Desenvolvido por Lucao (AthilioDev) -->
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">v</span><span>vAuth</span></div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-licenses" aria-selected="true" aria-controls="view-licenses">Licenças</button>
+      <button class="tab" role="tab" id="tab-logs" aria-selected="false" aria-controls="view-logs">Logs</button>
+    </nav>
+    <div class="spacer"></div>
+    <button class="btn btn-ghost btn-sm" id="logout-btn">Sair</button>
+  </header>
+
+  <main>
+    <!-- Licenças -->
+    <section id="view-licenses" role="tabpanel" aria-labelledby="tab-licenses">
+      <div class="page-head">
+        <div>
+          <h1>Licenças</h1>
+          <p>Gere, acompanhe e controle as licenças dos seus scripts.</p>
+        </div>
+        <button class="btn btn-primary" id="new-license-btn">+ Gerar licença</button>
+      </div>
+
+      <div class="stats" id="stats">
+        <button class="stat" data-filter="" aria-pressed="true"><span class="label">Total</span><div class="value" id="stat-total">0</div></button>
+        <button class="stat" data-filter="ativa" aria-pressed="false"><span class="label"><span class="dot ativa"></span>Ativas</span><div class="value" id="stat-ativa">0</div></button>
+        <button class="stat" data-filter="aguardando" aria-pressed="false"><span class="label"><span class="dot aguardando"></span>Aguardando</span><div class="value" id="stat-aguardando">0</div></button>
+        <button class="stat" data-filter="expirada" aria-pressed="false"><span class="label"><span class="dot expirada"></span>Expiradas</span><div class="value" id="stat-expirada">0</div></button>
+        <button class="stat" data-filter="bloqueada" aria-pressed="false"><span class="label"><span class="dot bloqueada"></span>Bloqueadas</span><div class="value" id="stat-bloqueada">0</div></button>
+      </div>
+
+      <div class="panel">
+        <div class="toolbar">
+          <input class="input" type="search" id="search" placeholder="Buscar por key, IP ou nota..." autocomplete="off">
+          <select class="input" id="status-filter" aria-label="Filtrar por status">
+            <option value="">Todos os status</option>
+            <option value="ativa">Ativa</option>
+            <option value="aguardando">Aguardando 1º uso</option>
+            <option value="expirada">Expirada</option>
+            <option value="bloqueada">Bloqueada</option>
+          </select>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Key</th>
+              <th>Status</th>
+              <th>Tempo restante</th>
+              <th>IP vinculado</th>
+              <th>Nota</th>
+              <th>Último uso</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="licenses-body"></tbody>
+        </table>
+        <div class="empty hidden" id="licenses-empty">Nenhuma licença encontrada.</div>
+      </div>
+    </section>
+
+    <!-- Logs -->
+    <section id="view-logs" role="tabpanel" aria-labelledby="tab-logs" class="hidden">
+      <div class="page-head">
+        <div>
+          <h1>Logs</h1>
+          <p>Validações, ações administrativas e tentativas de acesso.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="toolbar">
+          <input class="input" type="search" id="logs-filter" placeholder="Filtrar por key (VAUTH-XXXX-XXXX-XXXX)" autocomplete="off">
+          <button class="btn" id="logs-refresh">Atualizar</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Ação</th>
+              <th>Resultado</th>
+              <th>Licença</th>
+              <th>IP</th>
+              <th>Detalhe</th>
+            </tr>
+          </thead>
+          <tbody id="logs-body"></tbody>
+        </table>
+        <div class="empty hidden" id="logs-empty">Nenhum log encontrado.</div>
+        <div class="load-more hidden" id="logs-more-wrap"><button class="btn btn-sm" id="logs-more">Carregar mais</button></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: gerar licença -->
+  <dialog id="new-dialog">
+    <form id="new-form" method="dialog" novalidate>
+      <div class="modal-head"><h2>Gerar licença</h2><button class="btn btn-ghost btn-sm" type="button" data-close>✕</button></div>
+      <div class="modal-body">
+        <label class="field">
+          Duração
+          <input class="input" id="new-duration" placeholder="ex.: 30d, 12h, 2w ou perm" required>
+        </label>
+        <div class="chips" data-target="new-duration">
+          <button class="chip" type="button" data-value="1d">1 dia</button>
+          <button class="chip" type="button" data-value="7d">7 dias</button>
+          <button class="chip" type="button" data-value="30d">30 dias</button>
+          <button class="chip" type="button" data-value="90d">90 dias</button>
+          <button class="chip" type="button" data-value="perm">Permanente</button>
+        </div>
+        <label class="field">
+          Nota (opcional)
+          <input class="input" id="new-note" maxlength="200" placeholder="ex.: Cliente Fulano - Discord fulano">
+        </label>
+        <p class="form-error" id="new-error" role="alert"></p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" type="button" data-close>Cancelar</button>
+        <button class="btn btn-primary" type="submit">Gerar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: detalhes da licença -->
+  <dialog id="detail-dialog" class="wide">
+    <div class="modal-head">
+      <h2 id="detail-title" class="mono">—</h2>
+      <button class="btn btn-ghost btn-sm" type="button" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <dl class="detail-grid" id="detail-grid"></dl>
+
+      <p class="section-title">Ações</p>
+      <div class="action-grid">
+        <button class="btn" id="act-copy">Copiar key</button>
+        <button class="btn" id="act-block">Bloquear</button>
+        <button class="btn" id="act-reset-ip">Resetar IP</button>
+        <button class="btn" id="act-logs">Ver logs</button>
+      </div>
+
+      <p class="section-title">Expandir tempo</p>
+      <form class="inline-form" id="expand-form" novalidate>
+        <input class="input" id="expand-duration" placeholder="ex.: 30d, 12h, 2w ou perm" required>
+        <button class="btn" type="submit">Expandir</button>
+      </form>
+      <div class="chips" data-target="expand-duration">
+        <button class="chip" type="button" data-value="7d">+7 dias</button>
+        <button class="chip" type="button" data-value="30d">+30 dias</button>
+        <button class="chip" type="button" data-value="perm">Permanente</button>
+      </div>
+
+      <p class="section-title">Trocar IP</p>
+      <form class="inline-form" id="ip-form" novalidate>
+        <input class="input" id="ip-input" placeholder="ex.: 45.10.20.30" required>
+        <button class="btn" type="submit">Salvar IP</button>
+      </form>
+
+      <p class="section-title">Nota</p>
+      <form class="inline-form" id="note-form" novalidate>
+        <input class="input" id="note-input" maxlength="200" placeholder="Sem nota">
+        <button class="btn" type="submit">Salvar nota</button>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger" id="act-delete">Deletar licença</button>
+    </div>
+  </dialog>
+
+  <!-- Modal: confirmação -->
+  <dialog id="confirm-dialog">
+    <div class="modal-head"><h2 id="confirm-title">Confirmar</h2></div>
+    <div class="modal-body"><p id="confirm-text" class="confirm-text"></p></div>
+    <div class="modal-foot">
+      <button class="btn" id="confirm-cancel">Cancelar</button>
+      <button class="btn btn-danger" id="confirm-ok">Confirmar</button>
+    </div>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>

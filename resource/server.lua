@@ -193,6 +193,13 @@ local function autorizar(dados, primeiraVez)
             and ("restam " .. formatarRestante(dados.expires_at - dados.ts))
             or "licença permanente"
         logOk(("Licença autorizada (%s)."):format(validade))
+
+        -- Evento local do servidor (não é um net event: clientes não conseguem dispará-lo).
+        TriggerEvent("vauth:authorized", {
+            license = Auth.License,
+            expiresAt = Auth.ExpiresAt,
+            resource = RESOURCE,
+        })
     end
 end
 
@@ -203,6 +210,11 @@ local function negar(motivo)
     Auth.Valid = false
     logErro("Licença NÃO autorizada: " .. motivo)
     logErro("O resource será parado. Em caso de dúvida, fale com o desenvolvedor do script.")
+    TriggerEvent("vauth:unauthorized", {
+        license = Auth.License,
+        reason = motivo,
+        resource = RESOURCE,
+    })
     pararResource()
 end
 
@@ -277,6 +289,29 @@ local function iniciarValidacao()
         end
     end)
 end
+
+-- ---------------------------------------------------------------------------
+-- Integração com outros scripts
+-- ---------------------------------------------------------------------------
+
+--[[
+    Em outro resource:
+
+        if not exports.vauth:isAuthorized() then return end
+
+        AddEventHandler("vauth:authorized", function(info)
+            -- info.license, info.expiresAt (Unix, segundos ou nil = permanente)
+        end)
+
+        AddEventHandler("vauth:unauthorized", function(info)
+            -- info.license, info.reason
+        end)
+]]
+
+--- Retorna true se a licença foi validada e continua válida.
+exports("isAuthorized", function()
+    return Auth.Valid == true
+end)
 
 -- ---------------------------------------------------------------------------
 -- Inicialização

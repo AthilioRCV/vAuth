@@ -11,6 +11,7 @@ import { openDatabase } from './db.js';
 import { LicenseService } from './licenses.js';
 import { createApp } from './api.js';
 import { createAudit, createWebhook } from './webhook.js';
+import { startConsole } from './console.js';
 
 function main() {
   let cfg;
@@ -53,6 +54,7 @@ function main() {
       `  ${styleText(webhook.ativo ? 'green' : 'gray', '●')} Webhook Discord: ${webhook.ativo ? 'ativo' : 'desativado'}`
     );
     console.log();
+    startConsole({ cfg, licenses, audit, encerrar });
   });
 
   servidor.on('error', (e) => {
@@ -61,7 +63,10 @@ function main() {
     process.exit(1);
   });
 
+  let encerrando = false;
   const encerrar = () => {
+    if (encerrando) return;
+    encerrando = true;
     servidor.close();
     repo.fechar();
     process.exit(0);

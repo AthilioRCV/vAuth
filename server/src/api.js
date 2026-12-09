@@ -12,6 +12,7 @@ import { signValidateResponse } from './crypto.js';
 import { MOTIVOS, normalizeIp } from './licenses.js';
 import { rateLimit } from './ratelimit.js';
 import { createAuth } from './auth.js';
+import { createAdminRouter } from './admin.js';
 import { PANEL_DIR } from './config.js';
 
 const NONCE_REGEX = /^[A-Za-z0-9_-]{16,128}$/;
@@ -115,6 +116,12 @@ export function createApp({ cfg, licenses, audit }) {
   // Painel admin: login, sessão e páginas protegidas.
   const auth = createAuth({ cfg, audit, ip: app.locals.ip });
   app.use('/api/admin', auth.rotas);
+  app.use(
+    '/api/admin',
+    auth.exigirSessaoApi,
+    auth.protegerCsrf,
+    createAdminRouter({ licenses, audit, repo: licenses.repo, ip: app.locals.ip })
+  );
 
   const enviarPagina = (arquivo) => (req, res) => {
     const caminho = join(PANEL_DIR, arquivo);

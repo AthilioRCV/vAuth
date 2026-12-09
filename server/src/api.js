@@ -8,6 +8,7 @@
 import express from 'express';
 import { signValidateResponse } from './crypto.js';
 import { MOTIVOS, normalizeIp } from './licenses.js';
+import { rateLimit } from './ratelimit.js';
 
 const NONCE_REGEX = /^[A-Za-z0-9_-]{16,128}$/;
 const RESOURCE_REGEX = /^[A-Za-z0-9_.-]{1,64}$/;
@@ -36,8 +37,9 @@ export function clientIp(req, trustProxy) {
  * @param {object} ctx.cfg              config carregado do data/config.json
  * @param {import('./licenses.js').LicenseService} ctx.licenses
  * @param {(evento: object) => void} [ctx.onValidate] chamado após cada validação
+ * @param {(evento: object) => void} [ctx.onRateLimit] chamado quando um IP estoura o limite
  */
-export function createApp({ cfg, licenses, onValidate = () => {} }) {
+export function createApp({ cfg, licenses, onValidate = () => {}, onRateLimit = () => {} }) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -67,7 +69,14 @@ export function createApp({ cfg, licenses, onValidate = () => {} }) {
    * Resposta: { ok, reason, message, expires_at, nonce, ts, sig }
    * sig = HMAC-SHA256(secret, "nonce|ok|expires_at|ts") em hexadecimal.
    */
-  api.post('/validate', (req, res) => {
+  const limiteValidacao = rateLimit({
+    windowMs: cfg.rateLimit.windowMs,
+    max: cfg.rateLimit.max,
+    chave: (req) => app.locals.ip(req),
+    aoBloquear: (req) => onRateLimit({ ip: app.locals.ip(req), rota: '/api/validate' }),
+  });
+
+  api.post('/validate', limiteValidacao, (req, res) => {
     const { license, nonce, resource } = req.body ?? {};
     const ip = app.locals.ip(req);
 
